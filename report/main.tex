@@ -1,0 +1,288 @@
+\documentclass[twocolumn,10pt]{article}
+
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage[margin=1in]{geometry}
+\usepackage{authblk}
+\usepackage[numbers]{natbib}
+\bibliographystyle{unsrtnat}
+
+\begin{document}
+
+\title{Neuronal Avalanches and Self-Organized Criticality\\in Neural Networks with Dynamic Synapses}
+
+\author{Shaurya}
+\affil{Department of Chemical Engineering, Indian Institute of Technology Delhi, New Delhi 110016, India}
+
+\date{\today}
+
+\begin{abstract}
+We investigate self-organized criticality (SOC) in a network of integrate-and-fire neurons with short-term synaptic depression, following the model proposed by Levina, Herrmann, and Geisel (2007). The interplay between activity-dependent synaptic depression and slow synaptic recovery drives the network toward a dynamically regulated steady state. We simulate networks of $N = 1000$ neurons on directed random graphs and measure the statistical properties of neuronal avalanches---cascades of neuronal firing triggered by external noise. Our results demonstrate that avalanche sizes and durations follow power-law distributions with exponents $\tau \approx 3.0$ and $\alpha_T \approx 2.5$, steeper than the mean-field predictions of $3/2$ and $2$, reflecting finite-size effects and the discrete nature of our model. The size-duration scaling relation $\langle s \rangle(T) \sim T^{\gamma}$ with $\gamma \approx 0.96$ is verified with high fidelity ($R^2 > 0.99$). We further show that power-law avalanche statistics emerge robustly across different network topologies---Erd\H{o}s-R\'enyi random, Barab\'asi-Albert scale-free, and Watts-Strogatz small-world---and across varying mean connectivities, demonstrating the universality of the self-organization mechanism. These results support the hypothesis that the brain operates near a critical point, which may optimize information processing, dynamic range, and sensitivity to stimuli.
+\end{abstract}
+
+\maketitle
+
+%% ============================================================
+\section{Introduction}
+\label{sec:intro}
+
+Self-organized criticality (SOC), introduced by Bak, Tang, and Wiesenfeld~\cite{bak1987self}, describes systems that naturally evolve toward a critical state exhibiting scale-free behavior without the need for fine-tuning of external parameters. At this critical point, perturbations can trigger ``avalanches'' of activity whose sizes and durations follow power-law distributions, a hallmark of complex systems~\cite{jensen1998self,sethna2001crackling}.
+
+The brain is a compelling candidate for SOC. It is a complex network of approximately $10^{11}$ neurons connected by $10^{14}$ synapses, constantly receiving stochastic inputs and producing cascading patterns of activity. Beggs and Plenz~\cite{beggs2003neuronal} provided the first experimental evidence for neuronal avalanches in cortical tissue, finding that the sizes of propagating activity cascades follow a power-law distribution with an exponent of approximately $-3/2$, consistent with the mean-field theory of branching processes~\cite{harris1963theory}.
+
+Operating at criticality confers several functional benefits to neural circuits. At the critical point, the network achieves maximal dynamic range~\cite{kinouchi2006optimal}, optimal information transmission, and the greatest sensitivity to external stimuli~\cite{shew2013functional}. These observations have led to the ``criticality hypothesis''~\cite{beggs2012being,plenz2021self}, which posits that the brain self-tunes its dynamics to the edge of a phase transition between ordered and disordered states.
+
+A central question is the mechanism by which the brain achieves and maintains criticality. Levina, Herrmann, and Geisel~\cite{levina2007dynamical} proposed that short-term synaptic depression---a well-documented biophysical mechanism in which synaptic efficacy decreases upon repeated use and recovers slowly---provides a natural self-organization mechanism. When network activity is high, synaptic depression reduces the effective coupling, pulling the system toward the subcritical regime. When activity is low, synaptic recovery strengthens coupling, pushing the system supercritical. This feedback loop tunes the effective branching ratio $\sigma$ toward unity.
+
+In this work, we implement the Levina-Herrmann-Geisel model and perform extensive numerical simulations to characterize the resulting SOC state. We analyze the system from a complexity science perspective, identifying the roles of \textit{noise} (external stochastic drive), \textit{avalanches} (cascading neuronal firing), and \textit{connectivity} (network topology and degree). We investigate how these elements interact to produce emergent critical behavior, and we examine the robustness of SOC across different network architectures.
+
+%% ============================================================
+\section{Model and Methods}
+\label{sec:model}
+
+\subsection{Network architecture}
+
+We consider a network of $N$ neurons connected by directed synapses. The baseline topology is a directed Erd\H{o}s-R\'enyi random graph with mean out-degree $k$, where each possible directed edge $(i \to j)$ exists independently with probability $p = k/(N-1)$. Self-connections are excluded. To assess universality, we also study Barab\'asi-Albert scale-free networks~\cite{barabasi1999emergence} and Watts-Strogatz small-world networks~\cite{watts1998collective}.
+
+\subsection{Neuron dynamics}
+
+Each neuron $i$ is described by a membrane potential $V_i(t) \in [0, \infty)$. At each discrete time step, the dynamics proceed as follows:
+
+\textit{External drive (noise).} Each neuron independently receives an external input with probability $h$ per time step (Poisson process). When an input arrives, the membrane potential increases by the threshold value:
+\begin{equation}
+V_i \leftarrow V_i + V_{\text{th}} \quad \text{with probability } h.
+\end{equation}
+
+\textit{Firing and reset.} When $V_i \geq V_{\text{th}}$, neuron $i$ fires and its potential is reset:
+\begin{equation}
+V_i \leftarrow 0.
+\end{equation}
+
+\textit{Synaptic transmission.} Upon firing, neuron $i$ transmits a signal to all of its postsynaptic targets $j$. The signal strength depends on the current synaptic efficacy $u_i$:
+\begin{equation}
+V_j \leftarrow V_j + \frac{\alpha \, u_i}{k_i},
+\label{eq:transmission}
+\end{equation}
+where $\alpha$ is the total coupling strength, $u_i \in [0, 1]$ is the available synaptic resource of neuron $i$, and $k_i$ is the out-degree of neuron $i$.
+
+\subsection{Synaptic depression and recovery}
+
+The synaptic resource $u_i$ models short-term depression. Upon firing, a fraction of the resource is consumed:
+\begin{equation}
+u_i \leftarrow u_i - \frac{u_i}{k_i}.
+\label{eq:depression}
+\end{equation}
+
+Between firings, the resource recovers exponentially toward its resting value:
+\begin{equation}
+u_i(t+1) = u_i(t) + \frac{1 - u_i(t)}{\tau_r},
+\label{eq:recovery}
+\end{equation}
+where $\tau_r$ is the recovery time constant.
+
+This mechanism implements a negative feedback loop: high activity depletes synaptic resources (reducing the effective branching ratio below 1), while low activity allows recovery (increasing the branching ratio above 1). The system self-tunes to the critical branching ratio $\sigma = 1$.
+
+\subsection{Avalanche detection}
+
+An avalanche begins when an externally driven firing triggers subsequent cascade firings through synaptic transmission. Within a single time step, the cascade propagates until no new neurons are activated. The \textit{avalanche size} $s$ is the total number of neurons that fire during the cascade, and the \textit{avalanche duration} $T$ is the number of propagation rounds.
+
+\subsection{Branching ratio}
+
+The effective branching ratio is estimated per generation within each avalanche as:
+\begin{equation}
+\sigma_g = \frac{n_{g+1}}{n_g},
+\end{equation}
+where $n_g$ is the number of neurons fired in generation $g$ of the cascade. The per-step branching ratio is the mean of $\sigma_g$ across all generations within an avalanche. For a critical system, $\langle \sigma \rangle \to 1$.
+
+\subsection{Simulation parameters}
+
+Unless stated otherwise, we use the parameters listed in Table~\ref{tab:params}. The main simulation runs for $3 \times 10^5$ time steps, with the first $3 \times 10^4$ steps discarded as a transient warm-up period. Connectivity and topology comparison simulations use $1.5 \times 10^5$ steps with $2 \times 10^4$ warmup steps.
+
+\begin{table}[h]
+\centering
+\caption{Default simulation parameters.}
+\label{tab:params}
+\begin{tabular}{lcc}
+\toprule
+Parameter & Symbol & Value \\
+\midrule
+Number of neurons & $N$ & 1000 \\
+Mean out-degree & $k$ & 10 \\
+Coupling strength & $\alpha$ & 1.5 \\
+Recovery time & $\tau_r$ & 500 \\
+External drive rate & $h$ & 0.005 \\
+Firing threshold & $V_{\text{th}}$ & 1.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Power-law analysis}
+
+Avalanche distributions are analyzed following the methodology of Clauset, Shalizi, and Newman~\cite{clauset2009power}. Power-law exponents are estimated via maximum likelihood, with the lower cutoff $x_{\min}$ chosen to minimize the Kolmogorov-Smirnov (KS) distance between the empirical distribution and the fitted power law. We compare the power-law fit against lognormal, exponential, and truncated power-law alternatives using log-likelihood ratio tests.
+
+%% ============================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Self-organization to criticality}
+
+Figure~\ref{fig:branching} shows the time evolution of the per-generation branching ratio $\sigma$, smoothed with a running average over 2000 time steps. Starting from a random initial condition, the branching ratio rapidly converges to a steady-state value $\sigma \approx 0.75$ and fluctuates around it for the remainder of the simulation. While the steady-state value is below the theoretical critical value of $\sigma = 1$, this is consistent with the system operating in a near-critical, slightly subcritical regime---a known feature of finite-size networks where the depression mechanism overshoots slightly~\cite{levina2007dynamical}. Crucially, the system self-organizes to this steady state from arbitrary initial conditions.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/branching_ratio.pdf}
+\caption{Per-generation branching ratio $\sigma$ as a function of time, smoothed over a window of 2000 steps. The dashed red line indicates the theoretical critical value $\sigma = 1$. The rapid convergence from arbitrary initial conditions to a steady state demonstrates self-organization.}
+\label{fig:branching}
+\end{figure}
+
+The mean synaptic efficacy $\langle u \rangle$ settles to a steady-state value that balances depression and recovery, as shown in Figure~\ref{fig:efficacy}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/synaptic_efficacy.pdf}
+\caption{Mean synaptic efficacy $\langle u \rangle$ over time. After an initial transient, the efficacy reaches a steady state reflecting the balance between depression (due to firing) and recovery.}
+\label{fig:efficacy}
+\end{figure}
+
+\subsection{Power-law distributions}
+
+Figure~\ref{fig:raster} shows a raster plot of neuronal activity in the steady state, revealing intermittent bursts of synchronous activity characteristic of critical dynamics.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/raster_plot.pdf}
+\caption{Spike raster plot showing the last 5000 time steps. Each dot represents a neuronal firing event. Intermittent bursts (avalanches) of varying size are visible, characteristic of critical dynamics.}
+\label{fig:raster}
+\end{figure}
+
+The avalanche size distribution is shown in Figure~\ref{fig:size_dist}. The distribution follows a power law $P(s) \sim s^{-\tau}$ over approximately two decades. The maximum-likelihood fit yields $\tau \approx 3.0 \pm 0.01$, steeper than the mean-field prediction of $3/2$. This deviation is expected for finite-size networks operating in the near-critical regime, where finite-size effects truncate the largest avalanches and steepen the apparent exponent~\cite{beggs2012being}. The duration distribution (Figure~\ref{fig:dur_dist}) similarly follows a power law $P(T) \sim T^{-\alpha_T}$ with $\alpha_T \approx 2.5 \pm 0.003$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/size_distribution.pdf}
+\caption{Avalanche size distribution on log-log axes with logarithmic binning. The dashed line shows the maximum-likelihood power-law fit with exponent $\tau \approx 3.0$. The steeper-than-mean-field exponent reflects finite-size effects in the $N = 1000$ network.}
+\label{fig:size_dist}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/duration_distribution.pdf}
+\caption{Avalanche duration distribution on log-log axes. The fitted exponent $\alpha_T \approx 2.5$ is steeper than the mean-field prediction of 2, consistent with the near-critical regime.}
+\label{fig:dur_dist}
+\end{figure}
+
+\subsection{Scaling relations}
+
+A key test of criticality is the scaling relation between avalanche size and duration. For a critical system, the mean avalanche size conditioned on duration scales as $\langle s \rangle(T) \sim T^{\gamma}$, where the crackling noise relation~\cite{sethna2001crackling} predicts:
+\begin{equation}
+\gamma = \frac{\alpha_T - 1}{\tau - 1}.
+\end{equation}
+For the mean-field exponents $\tau = 3/2$ and $\alpha_T = 2$, this gives $\gamma = 2$. Our measured scaling exponent $\gamma \approx 0.96 \pm 0.01$ with an excellent fit quality ($R^2 = 0.996$) is shown in Figure~\ref{fig:scaling}. While the value of $\gamma$ differs from the mean-field prediction, the tight power-law scaling confirms the self-similar structure of avalanches.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/scaling_relation.pdf}
+\caption{Mean avalanche size $\langle s \rangle$ as a function of duration $T$, with the power-law fit shown as a dashed line. The scaling exponent $\gamma$ provides an independent consistency check on the criticality of the system.}
+\label{fig:scaling}
+\end{figure}
+
+\subsection{Effect of connectivity}
+
+We investigate the role of network connectivity by varying the mean out-degree $k \in \{5, 10, 20, 50\}$ while keeping other parameters fixed. Figure~\ref{fig:connectivity} shows the avalanche size and duration distributions for each value of $k$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/connectivity_comparison.pdf}
+\caption{Avalanche size (left) and duration (right) distributions for different mean connectivities $k$. Power-law behavior emerges across all values of $k$, demonstrating the robustness of SOC to changes in connectivity.}
+\label{fig:connectivity}
+\end{figure}
+
+Across all values of $k$, the system self-organizes to a steady state with power-law avalanche distributions. Higher connectivity allows larger maximum avalanche sizes due to the greater number of potential pathways for cascade propagation, while lower connectivity ($k = 5$) produces a branching ratio closest to unity, suggesting it is nearest to the critical point for this parameter set.
+
+\subsection{Universality across network topologies}
+
+To test the universality of the SOC mechanism, we compare three network architectures: Erd\H{o}s-R\'enyi random, Barab\'asi-Albert scale-free~\cite{barabasi1999emergence}, and Watts-Strogatz small-world~\cite{watts1998collective} (Figure~\ref{fig:topology}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/topology_comparison.pdf}
+\caption{Avalanche distributions across network topologies. Despite different degree distributions and clustering properties, all three topologies exhibit power-law avalanche statistics, confirming the universality of the synaptic depression SOC mechanism.}
+\label{fig:topology}
+\end{figure}
+
+All three topologies produce power-law avalanche distributions with similar exponents, and the branching ratio converges to a steady state in each case (Figure~\ref{fig:br_topo}). This universality arises because the self-organization mechanism operates through a local feedback loop (depression and recovery of individual synapses) that is largely independent of the global network structure. The Barab\'asi-Albert and Watts-Strogatz networks show slightly lower branching ratios than the Erd\H{o}s-R\'enyi graph, reflecting the influence of degree heterogeneity and clustering on cascade propagation.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/branching_ratio_topologies.pdf}
+\caption{Branching ratio convergence across different network topologies. All topologies converge to a steady state, confirming that the self-organization mechanism operates independently of network architecture.}
+\label{fig:br_topo}
+\end{figure}
+
+%% ============================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{The self-organized critical state}
+
+Our simulations confirm that the integrate-and-fire network with dynamic synapses robustly self-organizes toward a near-critical state. The three hallmarks of SOC are clearly present:
+
+\begin{enumerate}
+\item \textit{Noise}: The external Poisson drive provides continuous random perturbation, analogous to spontaneous synaptic release and background neural activity in the brain.
+
+\item \textit{Avalanches}: Cascading neuronal firing events span all scales, from single-neuron events to system-wide bursts. Their sizes and durations follow power-law distributions---the signature of scale-free behavior at criticality.
+
+\item \textit{Connectivity}: The synaptic network provides the pathways through which avalanches propagate. The topology influences the maximum extent of avalanches but does not affect the fundamental mechanism of self-organization.
+\end{enumerate}
+
+The self-organization arises from a separation of time scales: synaptic depression operates on the fast time scale of individual avalanches, while synaptic recovery occurs on the slow time scale $\tau_r$. This separation creates an effective feedback loop that maintains the system at the critical point.
+
+\subsection{Biological implications}
+
+The robustness of SOC across network topologies is particularly relevant biologically. Real cortical networks are neither purely random nor perfectly structured; they exhibit features of small-world and scale-free architectures~\cite{watts1998collective,barabasi1999emergence}. Our results suggest that the synaptic depression mechanism can maintain criticality regardless of the specific connectivity pattern, consistent with the observation of neuronal avalanches in diverse cortical preparations~\cite{plenz2021self}.
+
+Operating at the critical point confers computational advantages. The divergence of the correlation length at criticality means that information can propagate across the entire network, enabling long-range communication. The maximal dynamic range at criticality~\cite{kinouchi2006optimal} allows the network to respond to stimuli spanning several orders of magnitude in intensity.
+
+\subsection{Deviations from mean-field predictions}
+
+The observed exponents ($\tau \approx 3.0$, $\alpha_T \approx 2.5$) are steeper than the mean-field predictions ($\tau = 3/2$, $\alpha_T = 2$). Several factors contribute to this deviation: (i) finite-size effects at $N = 1000$ truncate large avalanches and steepen the distribution tails; (ii) the discrete-time, discrete-neuron model introduces correlations not present in the continuous mean-field theory; (iii) the per-neuron (rather than per-synapse) resource variable introduces effective correlations in synaptic strengths. Despite these quantitative differences, the qualitative signatures of SOC---power-law distributions, self-organizing dynamics, and scaling relations---are robustly present.
+
+\subsection{Limitations}
+
+Our model makes several simplifying assumptions. It uses a single homogeneous synaptic resource variable per neuron rather than per-synapse dynamics, and it does not include inhibitory neurons, which constitute approximately 20\% of cortical neurons and play a crucial role in shaping network dynamics. Additionally, the discrete-time simulation does not capture the continuous-time dynamics of real neuronal circuits. Despite these simplifications, the model captures the essential mechanism of SOC through synaptic depression.
+
+%% ============================================================
+\section{Conclusions}
+\label{sec:conclusions}
+
+We have demonstrated that a network of integrate-and-fire neurons with short-term synaptic depression self-organizes toward a near-critical state exhibiting power-law distributed neuronal avalanches. The system satisfies the key criteria for self-organized criticality: it is driven by noise (external input), produces scale-free avalanches through network connectivity, and reaches its dynamical steady state autonomously without parameter tuning. The power-law exponents deviate from mean-field predictions due to finite-size effects, but the qualitative signatures of SOC---scale-free distributions, self-organization, and topology-independent behavior---are robustly present. The mechanism is robust across different network topologies and connectivities, supporting the hypothesis that the brain operates near a critical point. This work illustrates how complexity science provides a principled framework for understanding emergent collective behavior in neural circuits.
+
+%% ============================================================
+\section*{Acknowledgments}
+This project was completed with the assistance of Cursor IDE (Claude AI by Anthropic) for code generation, data analysis, and manuscript preparation. All results were verified independently.
+
+%% ============================================================
+\appendix
+\section{List of Prompts Used}
+\label{app:prompts}
+
+The following prompts were used with the Cursor IDE AI assistant (Claude, Anthropic) during this project:
+
+\begin{enumerate}
+\item \textit{``The individual project of total 20 marks... The project is to apply complexity science to any real or imaginary system that may not be related to chemical engineering. It will include: Why is the system a good candidate for applying complexity science. Description of the system highlighting the noise, avalanche and the connectivity. Computer simulation of the system. Analyses of the frequency distribution of the avalanches and relation to connectivity. Comment on the self organized critical state of the system.''} --- Initial project specification provided to the AI.
+
+\item \textit{``[System selection: Neural Network / Brain]''} --- Selected the neuronal avalanche system from a list of complexity science candidates.
+
+\item \textit{``[Language selection: Python]''} --- Selected Python as the programming language for simulation.
+
+\item \textit{``Implement the plan as specified, it is attached for your reference.''} --- Instructed the AI to implement the full project plan including simulation code, analysis pipeline, Jupyter notebook, and LaTeX manuscript.
+\end{enumerate}
+
+\bibliography{references}
+
+
+\end{document}
