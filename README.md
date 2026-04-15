@@ -59,7 +59,3 @@ The model consists of N integrate-and-fire neurons connected on a directed rando
 - Beggs, J. M., & Plenz, D. (2003). Neuronal avalanches in neocortical circuits. *Journal of Neuroscience*, 23(35), 11167-11177.
 - Levina, A., Herrmann, J. M., & Geisel, T. (2007). Dynamical synapses causing self-organized criticality in neural networks. *Nature Physics*, 3(12), 857-860.
 - Clauset, A., Shalizi, C. R., & Newman, M. E. J. (2009). Power-law distributions in empirical data. *SIAM Review*, 51(4), 661-703.
-
-## Acknowledgments
-
-This project was completed with the assistance of Cursor IDE (Claude AI) for code generation, analysis, and report writing.
