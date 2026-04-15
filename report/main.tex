@@ -9,9 +9,30 @@
 \usepackage[margin=1in]{geometry}
 \usepackage{authblk}
 \usepackage[numbers]{natbib}
+\usepackage{titling}
 \bibliographystyle{unsrtnat}
 
-\begin{document}
+% Title block formatting (manuscript-style)
+\setlength{\droptitle}{-1.5em}
+\pretitle{\begin{center}\linespread{1.15}\LARGE\bfseries}
+\posttitle{\par\end{center}\vskip 0.6em}
+\preauthor{\begin{center}\large}
+\postauthor{\par\end{center}\vskip 0.35em}
+\predate{\begin{center}\normalsize\itshape}
+\postdate{\par\end{center}\vskip 1em}
+
+% Full-width abstract on title page (standard article abstract in twocolumn is narrow)
+\renewenvironment{abstract}{%
+  \begin{center}%
+    {\large\bfseries Abstract}%
+    \vspace{0.75em}%
+  \end{center}%
+  \begin{center}%
+  \begin{minipage}{0.92\linewidth}%
+  \small
+  \setlength{\parindent}{0.5em}%
+  \setlength{\parskip}{0.35em}%
+}{\end{minipage}\end{center}\vspace{1.25em}}
 
 \title{Neuronal Avalanches and Self-Organized Criticality\\in Neural Networks with Dynamic Synapses}
 
@@ -21,11 +42,16 @@ Department of Chemical Engineering, Indian Institute of Technology Delhi, New De
 
 \date{\today}
 
+\begin{document}
+
+% One-column title page with formatted title, author, affiliation, date, and abstract
+\onecolumn
+\maketitle
 \begin{abstract}
 We investigate self-organized criticality (SOC) in a network of integrate-and-fire neurons with short-term synaptic depression, following the model proposed by Levina, Herrmann, and Geisel (2007). The interplay between activity-dependent synaptic depression and slow synaptic recovery drives the network toward a dynamically regulated steady state. We simulate networks of $N = 1000$ neurons on directed random graphs and measure the statistical properties of neuronal avalanches---cascades of neuronal firing triggered by external noise. Our results demonstrate that avalanche sizes and durations follow power-law distributions with exponents $\tau \approx 3.0$ and $\alpha_T \approx 2.5$, steeper than the mean-field predictions of $3/2$ and $2$, reflecting finite-size effects and the discrete nature of our model. The size-duration scaling relation $\langle s \rangle(T) \sim T^{\gamma}$ with $\gamma \approx 0.96$ is verified with high fidelity ($R^2 > 0.99$). We further show that power-law avalanche statistics emerge robustly across different network topologies---Erd\H{o}s-R\'enyi random, Barab\'asi-Albert scale-free, and Watts-Strogatz small-world---and across varying mean connectivities, demonstrating the universality of the self-organization mechanism. These results support the hypothesis that the brain operates near a critical point, which may optimize information processing, dynamic range, and sensitivity to stimuli.
 \end{abstract}
-
-\maketitle
+\clearpage
+\twocolumn
 
 %% ============================================================
 \section{Introduction}
